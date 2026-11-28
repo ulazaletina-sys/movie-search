@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import MovieCard from '../components/MovieCard';
@@ -12,7 +13,9 @@ function SearchPage() {
 
   const [query, setQuery] = useState(currentQuery);
   const [movies, setMovies] = useState([]);
-  const [status, setStatus] = useState('idle');
+  const [status, setStatus] = useState(
+    currentQuery.trim() ? 'loading' : 'idle'
+  );
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
@@ -29,32 +32,23 @@ function SearchPage() {
   });
 
   useEffect(() => {
-    setQuery(currentQuery);
-    setPage(1);
-  }, [currentQuery]);
-
-  useEffect(() => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
   }, [history]);
 
   useEffect(() => {
     if (!currentQuery.trim()) {
-      setMovies([]);
-      setStatus('idle');
-      setError('');
-      setTotalResults(0);
-      return;
-    }
-
-    if (!API_KEY) {
-      setStatus('error');
-      setError('Не указан API-ключ OMDb.');
       return;
     }
 
     const controller = new AbortController();
 
     async function searchMovies() {
+      if (!API_KEY) {
+        setStatus('error');
+        setError('Не указан API-ключ OMDb.');
+        return;
+      }
+
       setStatus('loading');
       setError('');
 
@@ -110,12 +104,25 @@ function SearchPage() {
     }
 
     setPage(1);
+    setMovies([]);
+    setTotalResults(0);
+    setYearFrom('');
+    setYearTo('');
+    setStatus('loading');
+    setError('');
+
     setSearchParams({ q: value });
   };
 
   const handleHistoryClick = (item) => {
     setQuery(item);
     setPage(1);
+    setMovies([]);
+    setTotalResults(0);
+    setYearFrom('');
+    setYearTo('');
+    setStatus('loading');
+    setError('');
     setSearchParams({ q: item });
   };
 
@@ -222,7 +229,6 @@ function SearchPage() {
                     <MovieCard
                       key={movie.imdbID}
                       movie={movie}
-                      apiKey={API_KEY}
                     />
                   ))}
                 </div>
